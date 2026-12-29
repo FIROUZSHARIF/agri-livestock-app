@@ -72,48 +72,82 @@
     </div>
   </main>
 
-  <script>
-    const KEY = 'agri_ads_v1';
-    const form = document.getElementById('adForm');
-    const list = document.getElementById('list');
+<script>
+  const KEY = 'agri_ads_v1';
+  const form = document.getElementById('adForm');
+  const list = document.getElementById('list');
 
-    const load = () => JSON.parse(localStorage.getItem(KEY) || '[]');
-    const save = (items) => localStorage.setItem(KEY, JSON.stringify(items));
-
-    function render() {
-      const items = load();
-      if (!items.length) {
-        list.innerHTML = '<p style="color:#5c6b63;margin:0;">هنوز آگهی‌ای ثبت نشده است.</p>';
-        return;
-      }
-      list.innerHTML = items.map(i => `
-        <div class="item">
-          <strong>[${i.category}] ${i.title}</strong>
-          <div style="font-size:13px;color:#4a5850;">${i.location} — تماس: ${i.phone}</div>
-          ${i.desc ? `<div style="font-size:13px;margin-top:4px;">${i.desc}</div>` : ''}
-        </div>
-      `).join('');
+  const load = () => {
+    try {
+      const raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
     }
+  };
 
+  const save = (items) => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(items));
+    } catch {}
+  };
+
+  const esc = (s = '') =>
+    String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  function render() {
+    if (!list) return;
+    const items = load();
+    if (!items.length) {
+      list.innerHTML = '<p style="color:#5c6b63;margin:0;">هنوز آگهی‌ای ثبت نشده است.</p>';
+      return;
+    }
+    list.innerHTML = items.map(i =>
+      `<div class="item">` +
+        `<strong>[${esc(i.category)}] ${esc(i.title)}</strong>` +
+        `<div style="font-size:13px;color:#4a5850;">${esc(i.location)} — تماس: ${esc(i.phone)}</div>` +
+        (i.desc ? `<div style="font-size:13px;margin-top:4px;">${esc(i.desc)}</div>` : '') +
+      `</div>`
+    ).join('');
+  }
+
+  if (form) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
+      const categoryEl = document.getElementById('category');
+      const titleEl = document.getElementById('title');
+      const locationEl = document.getElementById('location');
+      const phoneEl = document.getElementById('phone');
+      const descEl = document.getElementById('desc');
+
+      const item = {
+        category: categoryEl ? categoryEl.value : '',
+        title: titleEl ? titleEl.value.trim() : '',
+        location: locationEl ? locationEl.value.trim() : '',
+        phone: phoneEl ? phoneEl.value.trim() : '',
+        desc: descEl ? descEl.value.trim() : ''
+      };
+
+      if (!item.title || !item.location || !item.phone) return;
+
       const items = load();
-      items.unshift({
-        category: category.value,
-        title: title.value.trim(),
-        location: location.value.trim(),
-        phone: phone.value.trim(),
-        desc: desc.value.trim()
-      });
+      items.unshift(item);
       save(items);
       form.reset();
       render();
     });
+  }
 
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
-    render();
-  </script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  render();
+</script>
+
+
 </body>
 </html>
