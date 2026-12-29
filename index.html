@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نیازمندی‌های کشاورزی، دامداری و مرغداری</title>
+  <meta name="theme-color" content="#1f5c3a" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f4f7f5; color: #1b241f; }
+    header { background: #1f5c3a; color: #fff; padding: 18px; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .pill { background: #e7f2ec; color: #1f5c3a; padding: 10px; border-radius: 10px; font-weight: 600; text-align: center; }
+    label { display: block; margin: 10px 0 4px; font-size: 14px; font-weight: 600; }
+    input, select, textarea, button { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #cbd5d0; font-family: inherit; }
+    button { background: #1f5c3a; color: #fff; border: 0; font-weight: 700; margin-top: 12px; cursor: pointer; }
+    .warn { background: #fff6e5; border-right: 4px solid #d9822b; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+    .item { border-top: 1px solid #ecefed; padding-top: 10px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1 style="margin:0;font-size:20px;">بازارچه و نیازمندی‌های کشاورزی، دامداری و مرغداری</h1>
+      <p style="margin:6px 0 0;font-size:13px;opacity:.9;">نسخه اولیه PWA — قابل نصب روی صفحه اصلی گوشی</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="card">
+      <div class="grid">
+        <div class="pill">کشاورزی و نهاده</div>
+        <div class="pill">دامداری و علوفه</div>
+        <div class="pill">مرغداری و جوجه</div>
+        <div class="pill">حمل و دامپزشک</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 8px;font-size:17px;">ثبت آگهی یا نیاز جدید</h2>
+      <div class="warn">هشدار ایمنی: قبل از پرداخت هرگونه بیعانه، هویت فروشنده و وضعیت دام/محصول را تلفنی تایید کنید.</div>
+      <form id="adForm">
+        <label>بخش</label>
+        <select id="category">
+          <option>کشاورزی و ادوات</option>
+          <option>دامداری و دام زنده</option>
+          <option>مرغداری و دان</option>
+          <option>خدمات و دامپزشک</option>
+        </select>
+
+        <label>عنوان آگهی</label>
+        <input id="title" required placeholder="مثلاً: فروش ۲۰ تن یونجه خشک یا نیاز به واکسیناسیون" />
+
+        <label>منطقه / شهر</label>
+        <input id="location" required placeholder="مثلاً: اطراف بالیسان یا سلیمانیه" />
+
+        <label>شماره تماس یا واتساپ</label>
+        <input id="phone" required placeholder="شماره تماس مستقیم" />
+
+        <label>توضیحات کوتاه</label>
+        <textarea id="desc" rows="2" placeholder="قیمت تقریبی، زمان تحویل یا شرایط"></textarea>
+
+        <button type="submit">ثبت در فهرست این دستگاه</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 8px;font-size:17px;">آگهی‌های ثبت‌شده</h2>
+      <div id="list"></div>
+    </div>
+  </main>
+
+  <script>
+    const KEY = 'agri_ads_v1';
+    const form = document.getElementById('adForm');
+    const list = document.getElementById('list');
+
+    const load = () => JSON.parse(localStorage.getItem(KEY) || '[]');
+    const save = (items) => localStorage.setItem(KEY, JSON.stringify(items));
+
+    function render() {
+      const items = load();
+      if (!items.length) {
+        list.innerHTML = '<p style="color:#5c6b63;margin:0;">هنوز آگهی‌ای ثبت نشده است.</p>';
+        return;
+      }
+      list.innerHTML = items.map(i => `
+        <div class="item">
+          <strong>[${i.category}] ${i.title}</strong>
+          <div style="font-size:13px;color:#4a5850;">${i.location} — تماس: ${i.phone}</div>
+          ${i.desc ? `<div style="font-size:13px;margin-top:4px;">${i.desc}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const items = load();
+      items.unshift({
+        category: category.value,
+        title: title.value.trim(),
+        location: location.value.trim(),
+        phone: phone.value.trim(),
+        desc: desc.value.trim()
+      });
+      save(items);
+      form.reset();
+      render();
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+    render();
+  </script>
+</body>
+</html>
