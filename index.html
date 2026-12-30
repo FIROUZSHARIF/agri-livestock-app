@@ -147,106 +147,97 @@
       <div id="list"></div>
     </section>
   </main>
+<script>
+  const API_URL = '/api/ads';
+  const form = document.getElementById('adForm');
+  const list = document.getElementById('list');
 
-  <script>
-    const KEY = 'agri_ads_v1';
-    const form = document.getElementById('adForm');
-    const list = document.getElementById('list');
+  const esc = (v) => String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 
-    const esc = (v) => String(v ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+  async function fetchAds() {
+    const res = await fetch(API_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error('خطا در دریافت آگهی‌ها');
+    return res.json();
+  }
 
-    const load = () => {
-      try {
-        const raw = localStorage.getItem(KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    };
-
-    const save = (items) => {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(items));
-        return true;
-      } catch {
-        return false;
-      }
-    };
-
-    const render = () => {
-      const items = load();
-      if (!list) return;
+  async function render() {
+    if (!list) return;
+    list.innerHTML = '<p style="color:#5c6b63;margin:0;">در حال بارگذاری...</p>';
+    try {
+      const items = await fetchAds();
       if (!items.length) {
-        list.innerHTML = '<p style="color:#5c6b63;margin:0;">هنوز آگهی‌ای ثبت نشده است.</p>';
+        list.innerHTML = '<p style="color:#5c6b63;margin:0;">هنوز آگهی ثبت نشده است.</p>';
         return;
       }
-      list.innerHTML = items.map((item, idx) => (
-        '<div class="item">' +
-          '<strong>[' + esc(item.category) + '] ' + esc(item.title) + '</strong>' +
-          '<div class="item-meta">' + esc(item.location) + ' — تماس: ' + esc(item.phone) + '</div>' +
-          (item.desc ? '<div class="item-desc">' + esc(item.desc) + '</div>' : '') +
-          '<div class="item-actions">' +
-            '<button class="btn-del" type="button" data-idx="' + idx + '">حذف</button>' +
-          '</div>' +
-        '</div>'
-      )).join('');
+      list.innerHTML = items.map((item) => `
+        <div class="item">
+          <strong>[${esc(item.category)}] ${esc(item.title)}</strong>
+          <div class="item-meta">${esc(item.city || item.location || '')} — تماس: ${esc(item.phone || '')}</div>
+          ${(item.description || item.desc) ? `<div class="item-desc">${esc(item.description || item.desc)}</div>` : ''}
+          <div class="item-actions">
+            <button type="button" class="btn-del" data-id="${esc(item.id)}">حذف</button>
+          </div>
+        </div>
+      `).join('');
+    } catch (err) {
+      list.innerHTML = `<p style="color:#9e2a2b;margin:0;">${esc(err.message)}</p>`;
+    }
+  }
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const payload = {
+      category: String(fd.get('category') || '').trim(),
+      title: String(fd.get('title') || '').trim(),
+      city: String(fd.get('location') || '').trim(),
+      phone: String(fd.get('phone') || '').trim(),
+      description: String(fd.get('desc') || '').trim(),
     };
 
-    if (form) {
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const categoryEl = document.getElementById('category');
-        const titleEl = document.getElementById('title');
-        const locationEl = document.getElementById('location');
-        const phoneEl = document.getElementById('phone');
-        const descEl = document.getElementById('desc');
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
 
-        const entry = {
-          category: categoryEl ? categoryEl.value : '',
-          title: titleEl ? titleEl.value.trim() : '',
-          location: locationEl ? locationEl.value.trim() : '',
-          phone: phoneEl ? phoneEl.value.trim() : '',
-          desc: descEl ? descEl.value.trim() : ''
-        };
-        if (!entry.title) return;
-
-        const items = load();
-        items.unshift(entry);
-        if (!save(items)) {
-          alert('امکان ذخیره در حافظه مرورگر وجود ندارد (حالت محدود یا پر بودن حافظه).');
-          return;
-        }
-        render();
-        form.reset();
-      });
+    if (!res.ok) {
+      alert('ثبت آگهی انجام نشد. فیلدهای الزامی را بررسی کنید.');
+      return;
     }
 
-    if (list) {
-      list.addEventListener('click', (e) => {
-        const btn = e.target.closest('.btn-del');
-        if (!btn) return;
-        const idx = Number(btn.getAttribute('data-idx'));
-        if (Number.isNaN(idx)) return;
-        const items = load();
-        items.splice(idx, 1);
-        save(items);
-        render();
-      });
-    }
+    form.reset();
+    await render();
+  });
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
+  list?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.btn-del');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    if (!id) return;
 
-    render();
-  </script>
+    const res = await fetch(`${API_URL}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (res.ok) {
+      await render();
+    }
+  });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  render();
+</script>
+
+  
+    
+    
+  
 </body>
 </html>
