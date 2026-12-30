@@ -1,0 +1,16 @@
+{
+  "name": "agri-livestock-app",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "agri-ads-db",
+      "database_id": "30142fd4-f5d4-4729-a85f-1a4c8e5ea009"
+    }
+  ]
+}
